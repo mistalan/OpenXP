@@ -28,6 +28,18 @@ OXP.Engine.Load(guide, 1)
 card.Refresh(true)
 t.eq(OXP.settings.cardPos, nil, "loading a guide does not move the card")
 local fit = card.bar.fit:GetScript("OnClick")
+t.ok(not card.bar.fit:IsShown(), "the extra button is opt-in")
+fit()
+t.eq(OXP.settings.cardPos, nil, "a disabled fit action cannot move the card")
+local function toggleFit(client, addon)
+    addon.Settings.Show("card")
+    local toggle = addon.Settings.Page("card").toggles.cardFitButton
+    toggle:GetScript("OnClick")(toggle)
+    client:Flush()
+end
+toggleFit(game, OXP)
+t.ok(card.bar.fit:IsShown(), "enabling the button updates the toolbar immediately")
+t.eq(OXP.settings.cardPos, nil, "enabling the button does not fit the card")
 card.bar.fit:GetScript("OnEnter")(card.bar.fit)
 t.eq(GameTooltip:GetText(), "Guide über dem Geselligkeitssymbol einpassen", "localized tooltip")
 fit()
@@ -49,6 +61,7 @@ t.ok(card.width == w and card.height == h, "repeat click")
 
 local again, restored = newGame(game:SavedVariables())
 local c = restored.Card
+t.ok(restored.settings.cardFitButton and c.bar.fit:IsShown(), "button preference survives a reload")
 t.ok(c.width == w and c.height == h, "size survives a reload")
 local point, parent, rel, x, y = c.frame:GetPoint()
 t.ok(point == "BOTTOMLEFT" and parent == UIParent and rel == point and x == 0 and y == pos[4], "position survives a reload")
@@ -64,6 +77,7 @@ fit()
 t.ok(not c.bar.fit:IsShown() and c.width == w and c.height == h, "locked frames stay put")
 restored.settings.lockFrames = false
 c.Refresh(true)
+t.ok(c.bar.fit:IsShown(), "unlocking restores the enabled button")
 fit()
 local bottom = restored.settings.cardPos[4]
 t.eq(bottom, (580 + 6) / 1.25, "fallback to friends button")
@@ -77,5 +91,18 @@ for _, width in ipairs({ 200, 360, 400 }) do
     t.ok(not middle.label:IsShown() or middle.label:GetStringWidth() + 40 <= middle:GetWidth(),
         "localized caption fits at width " .. width)
 end
+c.width = 200
+c.Refresh(true)
+local beforeW, beforeH, beforePos = c.width, c.height, restored.settings.cardPos
+local iconWidth = c.bar.next:GetWidth()
+toggleFit(again, restored)
+t.ok(not c.bar.fit:IsShown() and c.bar.next:GetWidth() > iconWidth, "hiding the button frees toolbar space")
+fit()
+t.ok(c.width == beforeW and c.height == beforeH and restored.settings.cardPos == beforePos,
+    "disabling fit preserves size and position")
+toggleFit(again, restored)
+restored.Settings.ResetAll()
+again:Flush()
+t.ok(not restored.settings.cardFitButton and not c.bar.fit:IsShown(), "reset restores the opt-in default")
 t.eq(#game.errors + #again.errors, 0, "no Lua errors")
 return t.fails

@@ -1333,7 +1333,8 @@ function Card.Signature()
     local parts = {
         tostring(Engine.GetGuide()), Engine.GetPosition() or 0, Card.ticks,
         Card.width or 0, Card.height or 0, s.cardScale or 1, s.fontSize or 0, s.font or "",
-        s.cardCollapsed and 1 or 0, s.lockFrames and 1 or 0, Card.detour and 1 or 0,
+        s.cardCollapsed and 1 or 0, s.lockFrames and 1 or 0, s.cardFitButton and 1 or 0,
+        Card.detour and 1 or 0,
         Card.sizing and 1 or 0, Engine.IsHeld() and 1 or 0,
         Card.here and Card.here.pos or 0, Card.expanded and 1 or 0,
         s.skin or "", s.cardOpacity or 1,
@@ -1430,7 +1431,8 @@ local function LayoutBar(detourStep, current)
     local middle = detourStep and bar.stop or looking and bar.resume or bar.find
     -- Reserve the gaps and resize grip. Only show the middle button's
     -- localized caption if it fits beside the icons.
-    bar.fit:SetShown(not Settings().lockFrames)
+    local s = Settings()
+    bar.fit:SetShown(s.cardFitButton and not s.lockFrames)
     local icons = bar.fit:IsShown() and 6 or 5
     local room = Width() - 44
     local labelW = math.max(116, math.ceil(middle.label:GetStringWidth() or 0) + 44)
@@ -1637,7 +1639,7 @@ Card.Refresh = OXP.Perf.Wrap("card redraw", Card.Refresh)
 -- wrapped quest text, progress bars and warning buttons. Keep the size on later steps.
 function Card.FitToContent()
     local s = Settings()
-    if not Engine.GetGuide() or s.cardCollapsed or s.lockFrames or Card.sizing then return end
+    if not s.cardFitButton or s.lockFrames or s.cardCollapsed or Card.sizing or not Engine.GetGuide() then return end
     Card.Refresh(true)
 
     -- Express the screen and the top of the social button in card units.
